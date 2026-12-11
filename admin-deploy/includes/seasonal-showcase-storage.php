@@ -82,6 +82,16 @@ function adminSeasonalDate(string $value): ?DateTimeImmutable
     }
 }
 
+/** PHP 7.4-compatible list check; array_is_list is available only since PHP 8.1. */
+function adminSeasonalIsList(array $values): bool
+{
+    $expected = 0;
+    foreach ($values as $key => $value) {
+        if ($key !== $expected++) return false;
+    }
+    return true;
+}
+
 /** Validate and normalize the complete editable schema. Returns config + field errors. */
 function adminSeasonalValidate($input, ?array $existing = null): array
 {
@@ -204,7 +214,7 @@ function adminSeasonalValidate($input, ?array $existing = null): array
     }
     $typography = is_array($input['typography'] ?? null) ? $input['typography'] : [];
     if (array_key_exists('typography', $input)
-        && (!is_array($input['typography']) || ($input['typography'] !== [] && array_is_list($input['typography'])))) {
+        && (!is_array($input['typography']) || ($input['typography'] !== [] && adminSeasonalIsList($input['typography'])))) {
         $errors['typography'] = 'Передайте объект настроек размеров текста.';
     }
     $savedTypography = is_array($existing['typography'] ?? null) ? $existing['typography'] : [];
@@ -244,7 +254,7 @@ function adminSeasonalValidate($input, ?array $existing = null): array
         'transitionMs' => $integer($carousel['transitionMs'] ?? null, 'carousel.transitionMs', 500, 600, 550),
         'resumeDelayMs' => $integer($carousel['resumeDelayMs'] ?? null, 'carousel.resumeDelayMs', 10000, 3600000, 10000),
     ]);
-    if (!isset($input['cards']) || !is_array($input['cards']) || !array_is_list($input['cards']) || count($input['cards']) > 100) {
+    if (!isset($input['cards']) || !is_array($input['cards']) || !adminSeasonalIsList($input['cards']) || count($input['cards']) > 100) {
         $errors['cards'] = 'Допускается список из 0–100 карточек.';
     } else {
         $ids = [];

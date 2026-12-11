@@ -80,6 +80,17 @@ try {
         $fontBad = $fontLegacy; $fontBad['typography'] = $invalid;
         $assert(isset(adminSeasonalValidate($fontBad)['errors']['typography']), 'malformed typography object rejected: ' . $index);
     }
+    $emptyCards = $baseConfig; $emptyCards['cards'] = [];
+    $assert(!adminSeasonalValidate($emptyCards)['errors'], 'empty cards list remains valid');
+    foreach ([
+        [1 => $baseConfig['cards'][0]],
+        [0 => $baseConfig['cards'][0], 'custom' => $baseConfig['cards'][0]],
+        [1 => $baseConfig['cards'][0], 0 => $baseConfig['cards'][0]],
+        ['first' => $baseConfig['cards'][0]],
+    ] as $index => $invalid) {
+        $badCards = $baseConfig; $badCards['cards'] = $invalid;
+        $assert(isset(adminSeasonalValidate($badCards)['errors']['cards']), 'sparse or mixed card keys rejected: ' . $index);
+    }
     $originalBytes = adminSeasonalEncode($baseConfig);
     file_put_contents($paths['published'], $originalBytes);
     $initial = adminSeasonalEditorRead($paths);
