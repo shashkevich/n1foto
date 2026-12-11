@@ -23,7 +23,13 @@ function adminRenderShellStart(string $pageTitle, string $activePageId = ''): vo
         <span>Admin</span>
       </a>
 
-      <nav class="admin-nav" aria-label="Страницы сайта">
+      <nav class="admin-nav" aria-label="Разделы админки">
+        <section class="admin-nav-group">
+          <h2>Сезонная витрина</h2>
+          <a class="admin-nav-link<?= $activePageId === 'seasonal-showcase' ? ' is-active' : '' ?>" href="/seasonal-showcase.php" aria-current="<?= $activePageId === 'seasonal-showcase' ? 'page' : 'false' ?>">
+            <span><strong>Управление витриной</strong><em>Оформление, таймер и карточки</em></span>
+          </a>
+        </section>
         <?php foreach (adminSitePagesByGroup() as $groupTitle => $pages): ?>
           <section class="admin-nav-group">
             <h2><?= adminEscape($groupTitle) ?></h2>
@@ -48,7 +54,7 @@ function adminRenderShellStart(string $pageTitle, string $activePageId = ''): vo
     <main class="admin-main">
       <header class="admin-topbar">
         <div>
-          <p class="admin-kicker">Редактирование страницы</p>
+          <p class="admin-kicker"><?= $activePageId === 'seasonal-showcase' ? 'Настройки сайта' : 'Редактирование страницы' ?></p>
           <h1><?= adminEscape($pageTitle) ?></h1>
         </div>
         <a class="button button-soft" href="/?logout=1">Выйти</a>

@@ -16,9 +16,16 @@ function adminSitePages(): array
             ],
             'data' => [
                 'cards' => 'db/main-page-cards.json',
+                'seasonal' => 'db/seasonal-showcase.json',
                 'template' => 'index.html',
             ],
             'modules' => [
+                [
+                    'id' => 'seasonal-showcase',
+                    'title' => 'Сезонная витрина',
+                    'description' => 'Праздничное оформление, таймер, карточки подарков и порядок показа',
+                    'status' => 'active',
+                ],
                 [
                     'id' => 'manual-home-cards',
                     'title' => 'Карточки услуг',

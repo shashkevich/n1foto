@@ -97,7 +97,9 @@ adminRenderShellStart($sitePage['title'], $sitePage['id']);
                 <h2><?= adminEscape($module['title']) ?></h2>
                 <p><?= adminEscape($module['description']) ?></p>
               </div>
-              <?php if ($isActive && $module['id'] === 'manual-home-cards'): ?>
+              <?php if ($isActive && $module['id'] === 'seasonal-showcase'): ?>
+                <a class="button button-primary" href="/seasonal-showcase.php">К витрине</a>
+              <?php elseif ($isActive && $module['id'] === 'manual-home-cards'): ?>
                 <a class="button button-primary" href="#manual-prices-editor">К карточкам</a>
               <?php elseif ($isActive && $module['id'] === 'poligrafy-prices'): ?>
                 <a class="button button-primary" href="#poligrafy-editor">К ценам</a>
