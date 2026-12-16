@@ -29,7 +29,7 @@ function adminRenderSeasonalShowcaseEditor(array $sitePage): void
         <?php
     };
     ?>
-    <link rel="stylesheet" href="/assets/seasonal-showcase-admin.css?v=20261211-3">
+    <link rel="stylesheet" href="/assets/seasonal-showcase-admin.css?v=20261215-1">
     <section class="seasonal-admin" id="seasonal-showcase-editor" data-seasonal-admin>
       <div class="section-heading embedded-heading">
         <div>
@@ -161,6 +161,7 @@ function adminRenderSeasonalShowcaseEditor(array $sitePage): void
             <div><h3>Карточки <span data-seasonal-count></span></h3><p class="seasonal-admin__hint">Карточки показываются в этом порядке. Выключенную карточку можно сохранить для следующей акции.</p></div>
             <button type="button" class="button button-soft" data-seasonal-add>Добавить карточку</button>
           </div>
+          <p class="seasonal-admin__click-total" data-seasonal-click-total role="status" aria-live="polite" aria-busy="true">Всего переходов: …</p>
           <div class="seasonal-admin__cards" data-seasonal-cards></div>
           <p class="seasonal-admin__empty" data-seasonal-empty hidden>Карточек пока нет. Добавьте первую карточку, чтобы витрина появилась на главной.</p>
         </section>
@@ -178,6 +179,6 @@ function adminRenderSeasonalShowcaseEditor(array $sitePage): void
       </form>
       </div>
     </section>
-    <script src="/assets/seasonal-showcase-admin.js?v=20261211-3" defer></script>
+    <script src="/assets/seasonal-showcase-admin.js?v=20261215-1" defer></script>
     <?php
 }

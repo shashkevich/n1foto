@@ -476,6 +476,35 @@
             event.stopPropagation();
         }, true);
 
+        const validTrackingId = value => typeof value === 'string' && /^[a-z0-9][a-z0-9_-]{0,79}$/.test(value);
+        if (!preview && !root.hasAttribute('data-seasonal-preview') && validTrackingId(config.id)) {
+            const campaign = config.id;
+            const reportProductActivation = event => {
+                if (!event.isTrusted || event.defaultPrevented || Date.now() < suppressClickUntil) return;
+                if (event.type === 'auxclick' ? event.button !== 1 : event.button !== undefined && event.button !== 0) return;
+                const link = event.target?.closest?.('a.seasonal-product');
+                if (!link || !viewport.contains(link) || !link.getAttribute('href')) return;
+                const slide = link.closest('.seasonal-showcase__slide');
+                const index = Number(slide?.dataset.index);
+                const card = Number.isInteger(index) ? cards[index] : null;
+                if (!card || !validTrackingId(card.id)) return;
+                // One delegated handler counts a card, its photo and its CTA identically, including loop copies.
+                // The endpoint is tied to this page's origin, independently of <base> and preview asset URLs.
+                const endpoint = new URL('/php/seasonal-showcase-click.php', window.location.origin).href;
+                const body = new URLSearchParams({ campaign, card: card.id });
+                try {
+                    if (typeof navigator.sendBeacon === 'function' && navigator.sendBeacon(endpoint, body)) return;
+                } catch (_) { /* A rejected beacon may still be sent with keepalive. */ }
+                try {
+                    fetch(endpoint, { method: 'POST', body, keepalive: true, credentials: 'same-origin',
+                        mode: 'same-origin', redirect: 'error' }).catch(() => {});
+                } catch (_) { /* Tracking must never affect the link's normal navigation. */ }
+            };
+            // Bubble phase follows the viewport's drag suppression; no navigation is cancelled or delayed.
+            on(viewport, 'click', reportProductActivation);
+            on(viewport, 'auxclick', reportProductActivation);
+        }
+
         on(document, 'visibilitychange', schedule);
         on(motion, 'change', event => {
             if (event.matches) userPaused = true;

@@ -14,6 +14,7 @@ if ($isHttps && strpos($publicSiteUrl, 'http://n1foto-test/') === 0) {
 }
 $publicAssetBase = rtrim($publicSiteUrl, '/');
 $assetVersion = '20261211-3';
+$scriptVersion = '20261215-1';
 ?>
 <!doctype html>
 <html lang="ru">
@@ -32,7 +33,7 @@ $assetVersion = '20261211-3';
     .seasonal-preview-placeholder { max-width: 500px; margin: 24px auto; padding: 18px; color: #62536e; font-size: 13px; line-height: 1.6; text-align: center; }
     .seasonal-preview-placeholder[hidden] { display: none; }
   </style>
-  <script src="<?= adminEscape($publicAssetBase . '/js/seasonal-showcase.js') ?>?v=<?= $assetVersion ?>" defer></script>
+  <script src="<?= adminEscape($publicAssetBase . '/js/seasonal-showcase.js') ?>?v=<?= $scriptVersion ?>" defer></script>
   <script src="/assets/seasonal-showcase-preview.js?v=<?= $assetVersion ?>" defer></script>
 </head>
 <body data-seasonal-asset-base="<?= adminEscape($publicSiteUrl) ?>">

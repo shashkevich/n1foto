@@ -16,6 +16,65 @@
         saved: '', dirty: false, saving: false, pendingAction: '', loading: false, uploads: 0,
         previewTimer: null, previewFocusCardId: '', previewHeight: 760, previewSent: '', previewForce: false
     };
+    var clickStats = { status: 'loading', total: 0, cards: Object.create(null), sequence: 0, controller: null };
+    var clickNumber = new Intl.NumberFormat('ru-RU');
+
+    function renderClickStatistics() {
+        var ready = clickStats.status === 'ready';
+        var pending = clickStats.status === 'loading';
+        var fallback = pending ? '…' : 'недоступно';
+        var total = root.querySelector('[data-seasonal-click-total]');
+        total.textContent = 'Всего переходов: ' + (ready ? clickNumber.format(clickStats.total) : fallback);
+        total.setAttribute('aria-busy', String(pending));
+        total.classList.toggle('is-unavailable', !ready && !pending);
+        cardsHost.querySelectorAll('[data-card-clicks]').forEach(function (counter) {
+            var id = counter.dataset.cardClicks;
+            var count = Object.prototype.hasOwnProperty.call(clickStats.cards, id) ? clickStats.cards[id] : 0;
+            counter.textContent = 'Переходы: ' + (ready ? clickNumber.format(count) : fallback);
+            counter.setAttribute('aria-busy', String(pending));
+            counter.classList.toggle('is-unavailable', !ready && !pending);
+        });
+    }
+
+    function validatedClickStatistics(data) {
+        if (!Number.isSafeInteger(data.total) || data.total < 0 || !data.cards || typeof data.cards !== 'object' || Array.isArray(data.cards)) {
+            throw new Error('Некорректная статистика переходов.');
+        }
+        var cards = Object.create(null);
+        Object.keys(data.cards).forEach(function (id) {
+            var count = data.cards[id];
+            if (!Number.isSafeInteger(count) || count < 0) throw new Error('Некорректный счётчик карточки.');
+            cards[id] = count;
+        });
+        return { total: data.total, cards: cards };
+    }
+
+    async function loadClickStatistics() {
+        if (!state.config) return;
+        var sequence = ++clickStats.sequence;
+        if (clickStats.controller) clickStats.controller.abort();
+        clickStats.controller = window.AbortController ? new window.AbortController() : null;
+        clickStats.status = 'loading';
+        renderClickStatistics();
+        try {
+            var result = await request('/api/seasonal-showcase-clicks.php', {
+                cache: 'no-store', signal: clickStats.controller ? clickStats.controller.signal : undefined
+            });
+            if (sequence !== clickStats.sequence) return;
+            var stats = validatedClickStatistics(result);
+            clickStats.total = stats.total;
+            clickStats.cards = stats.cards;
+            clickStats.status = 'ready';
+        } catch (error) {
+            if (sequence !== clickStats.sequence) return;
+            clickStats.status = 'unavailable';
+        } finally {
+            if (sequence === clickStats.sequence) {
+                clickStats.controller = null;
+                renderClickStatistics();
+            }
+        }
+    }
 
     function element(tag, attributes, children) {
         var node = document.createElement(tag);
@@ -278,7 +337,10 @@
             var active = element('input', { type: 'checkbox', 'data-card-field': 'active' });
             active.checked = !!card.active;
             var heading = element('div', { className: 'seasonal-admin-card__heading' }, [
-                element('h4', { 'data-card-heading': '', text: (index + 1) + '. ' + (card.title || 'Новая карточка') }),
+                element('div', { className: 'seasonal-admin-card__title-row' }, [
+                    element('h4', { 'data-card-heading': '', text: (index + 1) + '. ' + (card.title || 'Новая карточка') }),
+                    element('span', { className: 'seasonal-admin-card__clicks', 'data-card-clicks': card.id, text: 'Переходы: …' })
+                ]),
                 element('label', { className: 'seasonal-admin__check' }, [active, document.createTextNode('Показывать карточку')])
             ]);
             var up = action('↑', 'up', 'Переместить выше');
@@ -317,6 +379,7 @@
             updatePreview(article, card);
         });
         updateCount();
+        renderClickStatistics();
     }
 
     function updateCount() {
@@ -384,6 +447,7 @@
                 adopt(data);
                 notify('');
             }
+            loadClickStatistics();
         } catch (error) {
             notify(error.message, 'error');
             retry.hidden = false;
@@ -545,6 +609,7 @@
             notify(JSON.stringify(state.config) === state.saved
                 ? action === 'publish' ? 'Витрина опубликована на сайте.' : 'Черновик сохранён. Опубликованная версия на сайте не изменилась.'
                 : action === 'publish' ? 'Отправленная версия опубликована. Более новые правки остались в форме.' : 'Черновик сохранён. Более новые правки в форме ещё не сохранены.', 'success');
+            if (action === 'publish') loadClickStatistics();
         } catch (error) {
             notify(error.status === 409 ? error.message + '\nВаши правки остаются в форме. «Перечитать черновик» загрузит сохранённый черновик. Если изменилась опубликованная версия, сравните с ней правки; «Вернуть опубликованную версию» заменит черновик текущей версией с сайта.' : error.message, 'error');
         } finally { state.saving = false; state.pendingAction = ''; refreshDirty(); }
@@ -571,6 +636,7 @@
             });
             if (JSON.stringify(state.config) === submitted) adopt(result);
             else { adoptMetadata(result); state.saved = JSON.stringify(withDefaults(result.config)); }
+            loadClickStatistics();
             notify(JSON.stringify(state.config) === state.saved ? 'В форме текущая опубликованная версия. Черновик удалён, сайт не изменился.' : 'Черновик удалён. Более новые правки остались в форме.', 'success');
         } catch (error) { notify(error.message, 'error'); }
         finally { state.saving = false; state.pendingAction = ''; refreshDirty(); }
@@ -585,6 +651,9 @@
         if (!state.dirty && !state.uploads) return;
         event.preventDefault();
         event.returnValue = '';
+    });
+    document.addEventListener('visibilitychange', function () {
+        if (!document.hidden && state.config) loadClickStatistics();
     });
     window.addEventListener('message', function (event) {
         if (event.origin !== window.location.origin || event.source !== previewFrame.contentWindow || !event.data || typeof event.data !== 'object') return;

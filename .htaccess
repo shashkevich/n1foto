@@ -5,3 +5,7 @@ AddType application/x-httpd-php .html
 AddType application/x-httpd-php .tpl
 AddDefaultCharset UTF-8
 </IfModule>
+
+<FilesMatch "^\.seasonal-clicks(?:[.-]|$)">
+    Require all denied
+</FilesMatch>
