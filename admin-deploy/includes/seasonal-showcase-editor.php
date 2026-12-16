@@ -179,6 +179,6 @@ function adminRenderSeasonalShowcaseEditor(array $sitePage): void
       </form>
       </div>
     </section>
-    <script src="/assets/seasonal-showcase-admin.js?v=20261215-1" defer></script>
+    <script src="/assets/seasonal-showcase-admin.js?v=20261216-1" defer></script>
     <?php
 }

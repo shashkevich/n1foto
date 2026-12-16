@@ -16,7 +16,7 @@
         saved: '', dirty: false, saving: false, pendingAction: '', loading: false, uploads: 0,
         previewTimer: null, previewFocusCardId: '', previewHeight: 760, previewSent: '', previewForce: false
     };
-    var clickStats = { status: 'loading', total: 0, cards: Object.create(null), sequence: 0, controller: null };
+    var clickStats = { status: 'loading', total: 0, cards: Object.create(null), sequence: 0, controller: null, pending: false };
     var clickNumber = new Intl.NumberFormat('ru-RU');
 
     function renderClickStatistics() {
@@ -24,13 +24,15 @@
         var pending = clickStats.status === 'loading';
         var fallback = pending ? '…' : 'недоступно';
         var total = root.querySelector('[data-seasonal-click-total]');
-        total.textContent = 'Всего переходов: ' + (ready ? clickNumber.format(clickStats.total) : fallback);
+        var totalText = 'Всего переходов: ' + (ready ? clickNumber.format(clickStats.total) : fallback);
+        if (total.textContent !== totalText) total.textContent = totalText;
         total.setAttribute('aria-busy', String(pending));
         total.classList.toggle('is-unavailable', !ready && !pending);
         cardsHost.querySelectorAll('[data-card-clicks]').forEach(function (counter) {
             var id = counter.dataset.cardClicks;
             var count = Object.prototype.hasOwnProperty.call(clickStats.cards, id) ? clickStats.cards[id] : 0;
-            counter.textContent = 'Переходы: ' + (ready ? clickNumber.format(count) : fallback);
+            var counterText = 'Переходы: ' + (ready ? clickNumber.format(count) : fallback);
+            if (counter.textContent !== counterText) counter.textContent = counterText;
             counter.setAttribute('aria-busy', String(pending));
             counter.classList.toggle('is-unavailable', !ready && !pending);
         });
@@ -49,13 +51,16 @@
         return { total: data.total, cards: cards };
     }
 
-    async function loadClickStatistics() {
-        if (!state.config) return;
+    async function loadClickStatistics(inBackground) {
+        if (!state.config || (inBackground && (document.hidden || clickStats.pending))) return;
         var sequence = ++clickStats.sequence;
         if (clickStats.controller) clickStats.controller.abort();
         clickStats.controller = window.AbortController ? new window.AbortController() : null;
-        clickStats.status = 'loading';
-        renderClickStatistics();
+        clickStats.pending = true;
+        if (!inBackground || clickStats.status !== 'ready') {
+            clickStats.status = 'loading';
+            renderClickStatistics();
+        }
         try {
             var result = await request('/api/seasonal-showcase-clicks.php', {
                 cache: 'no-store', signal: clickStats.controller ? clickStats.controller.signal : undefined
@@ -71,6 +76,7 @@
         } finally {
             if (sequence === clickStats.sequence) {
                 clickStats.controller = null;
+                clickStats.pending = false;
                 renderClickStatistics();
             }
         }
@@ -652,9 +658,10 @@
         event.preventDefault();
         event.returnValue = '';
     });
-    document.addEventListener('visibilitychange', function () {
-        if (!document.hidden && state.config) loadClickStatistics();
-    });
+    function refreshVisibleClickStatistics() { loadClickStatistics(true); }
+    document.addEventListener('visibilitychange', refreshVisibleClickStatistics);
+    window.addEventListener('focus', refreshVisibleClickStatistics);
+    window.setInterval(refreshVisibleClickStatistics, 15000);
     window.addEventListener('message', function (event) {
         if (event.origin !== window.location.origin || event.source !== previewFrame.contentWindow || !event.data || typeof event.data !== 'object') return;
         if (event.data.type === 'seasonal-preview:ready') schedulePreview(undefined, true);

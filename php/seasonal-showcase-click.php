@@ -12,5 +12,6 @@ try {
     if ($status === 405) header('Allow: POST');
     http_response_code($status);
 } catch (Throwable $exception) {
+    error_log('[seasonal-showcase-click] ' . $exception->getMessage());
     http_response_code(503);
 }

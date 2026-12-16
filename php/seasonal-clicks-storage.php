@@ -45,14 +45,19 @@ function n1SeasonalClicksSameOrigin(array $server): bool
         || (string) ($server['SERVER_PORT'] ?? '') === '443';
     $expected = n1SeasonalClicksOrigin(($https ? 'https://' : 'http://') . $host, true);
     if ($expected === null) return false;
-    if (isset($server['HTTP_SEC_FETCH_SITE'])
-        && strtolower(trim((string) $server['HTTP_SEC_FETCH_SITE'])) !== 'same-origin') return false;
-    if (array_key_exists('HTTP_ORIGIN', $server)) {
-        return is_string($server['HTTP_ORIGIN']) && n1SeasonalClicksOrigin($server['HTTP_ORIGIN'], true) === $expected;
-    }
-    // Older browsers may omit Origin on a same-origin POST; verify their page origin.
-    return isset($server['HTTP_REFERER']) && is_string($server['HTTP_REFERER'])
-        && n1SeasonalClicksOrigin($server['HTTP_REFERER']) === $expected;
+    $fetchSite = strtolower(trim((string) ($server['HTTP_SEC_FETCH_SITE'] ?? '')));
+    if (isset($server['HTTP_SEC_FETCH_SITE']) && $fetchSite !== 'same-origin') return false;
+
+    // Some browsers omit Origin on same-origin POSTs and send only the page referrer.
+    $hasOrigin = array_key_exists('HTTP_ORIGIN', $server);
+    $source = $hasOrigin ? $server['HTTP_ORIGIN'] : ($server['HTTP_REFERER'] ?? null);
+    $sourceOrigin = is_string($source) ? n1SeasonalClicksOrigin($source, $hasOrigin) : null;
+    if ($sourceOrigin === null) return false;
+    if ($sourceOrigin === $expected) return true;
+
+    // TLS can terminate before PHP. Only accept the HTTPS origin on the same host
+    // if the browser itself confirmed a same-origin request.
+    return !$https && $fetchSite === 'same-origin' && $sourceOrigin === n1SeasonalClicksOrigin('https://' . $host, true);
 }
 
 function n1SeasonalClicksPublished(array $paths): array
@@ -218,6 +223,5 @@ function n1SeasonalClicksHandle(array $server, array $post, ?array $overrides = 
     if (count($post) !== 2 || !n1SeasonalClicksValidId($post['campaign'] ?? null) || !n1SeasonalClicksValidId($post['card'] ?? null)) {
         throw new InvalidArgumentException('Некорректные идентификаторы витрины.', 400);
     }
-    n1SeasonalClicksRecord($post['campaign'], $post['card'], $overrides, $now);
-    return 204;
+    return n1SeasonalClicksRecord($post['campaign'], $post['card'], $overrides, $now) ? 204 : 404;
 }
